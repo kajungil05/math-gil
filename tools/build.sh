@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 VC=$(python3 -Ic 'import json;print(json.load(open("release.json"))["versionCode"])'); VN=$(python3 -Ic 'import json;print(json.load(open("release.json"))["versionName"])')
+node tools/check.js
 mkdir -p "$T/assets" "$T/cls" "$T/dex" download; cp -r app/www "$T/assets/www"
 "$SDK/aapt2" compile --dir app/res -o "$T/res.zip"
 "$SDK/aapt2" link -o "$T/a.apk" -I "$JAR" --manifest app/AndroidManifest.xml -A "$T/assets" --min-sdk-version 24 --target-sdk-version 34 --version-code "$VC" --version-name "$VN" "$T/res.zip"

@@ -11,7 +11,7 @@
 
 1. `app/www/units/quadratic.js`를 본떠 새 파일을 만듭니다. 배우기(`lessons`), 연습(`practice`), 공식(`formulas`)을 채웁니다.
 2. `app/www/index.html`에 새 파일을 한 줄 더합니다. 이전 학년 복습이 필요하면 `units/basics.js`에 넣습니다.
-3. `release.json`의 `versionCode`를 1 올리고 `versionName`과 `notes`를 고친 뒤 `tools/build.sh`를 실행합니다.
+3. `release.json`의 `versionCode`를 1 올리고 `versionName`과 `notes`를 고친 뒤 `tools/build.sh`를 실행합니다. 이때 `tools/check.js`가 공식 유도와 연습 문제를 먼저 검산하고, 틀린 것이 있으면 멈춥니다.
 
 서명 키는 저장소에 올리지 않습니다. 키가 바뀌면 이미 설치한 앱을 업데이트할 수 없습니다.
 
