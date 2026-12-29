@@ -17,6 +17,8 @@ rm -f download/math-gil.apk.idsig
 python3 -I - <<'P'
 import json,hashlib
 r=json.load(open('release.json'));b=open('download/math-gil.apk','rb').read()
-r.update(apk='https://raw.githubusercontent.com/kajungil05/math-gil/main/download/math-gil.apk',size=len(b),sha256=hashlib.sha256(b).hexdigest())
+# 버전마다 파일 이름을 달리해, 깃허브가 옛 파일을 잠시 보여 주는 동안에도 어긋나지 않게 한다
+name='math-gil-%s.apk'%r['versionName'];open('download/'+name,'wb').write(b)
+r.update(apk='https://raw.githubusercontent.com/kajungil05/math-gil/main/download/'+name,size=len(b),sha256=hashlib.sha256(b).hexdigest())
 json.dump(r,open('download/version.json','w'),ensure_ascii=False,indent=2)
 P
