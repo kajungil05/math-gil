@@ -1,0 +1,12 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "notes": [
+    "첫 버전: 이차방정식",
+    "근의 공식 직접 만들기",
+    "S펜으로 쓰는 풀이장"
+  ],
+  "apk": "https://raw.githubusercontent.com/kajungil05/math-gil/main/download/math-gil.apk",
+  "size": 821658,
+  "sha256": "1062ad99d300019be9a6e820ecdedbae1cf5d9991830556927ce7d02fe378a7e"
+}

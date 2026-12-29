@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>수학 길라잡이</title>
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<main id="view"></main>
+<div id="dock"></div>
+<section id="pad" aria-label="풀이장" hidden></section>
+<nav id="tabs" aria-label="메뉴"><a href="#/">배우기</a><a href="#/practice">연습</a><a href="#/formulas">공식</a></nav>
+<div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></section></div>
+<script src="lib/katex.min.js"></script><script src="pad.js"></script><script src="app.js"></script>
+<!-- 단원 추가: units/ 에 파일을 만들고 아래에 한 줄 더하기 -->
+<script src="units/basics.js"></script>
+<script src="units/quadratic.js"></script>
+<script>App.start()</script>
+</body></html>
