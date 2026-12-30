@@ -78,6 +78,32 @@ const App = (() => {
   const par = n => n < 0 ? `(${n})` : `${n}`;
   const W = {
     area: (el, b, end) => area(el, end),
+    /* 넓이 표: 가로 top, 세로 left, 칸을 누르면 곱이 나온다 */
+    grid(el, b, end) {
+      const n = b.top.length; let left = b.cells.length; const col = b.w || b.top.map(() => 1);
+      el.innerHTML = `${md(b.h)}<div class="gridm" style="grid-template-columns:auto ${col.map(x => x + 'fr').join(' ')}"><span></span>${b.top.map(t => `<b>${tex(t)}</b>`).join('')}${b.left.map((l, i) => `<b>${tex(l)}</b>` + b.top.map((t, j) => `<button data-i="${i * n + j}" aria-label="넓이 보기" class="g${(i + j) % 3}">?</button>`).join('')).join('')}</div><div aria-live="polite"><p class="muted">칸을 하나씩 눌러 보세요.</p></div>`;
+      const m = el.lastChild; el.querySelector('.gridm').onclick = e => { const o = e.target.closest('button'); if (!o || o.disabled) return; o.disabled = true; o.innerHTML = tex(b.cells[o.dataset.i]); if (!--left) { m.innerHTML = say('ok', b.end); fit(m); end(); } };
+    },
+    /* 근호 값 좁혀 가기 */
+    squeeze(el, b, end) {
+      let lo = 0, p = 0; el.innerHTML = `${md(b.h)}<div class="pair lab"><div class="v"></div><div class="opts num"></div></div><div aria-live="polite"></div>`; const f = x => +x.toFixed(6), m = el.lastChild;
+      const draw = () => { const st = 10 ** -p, top = p ? 10 : 4; el.querySelector('.v').innerHTML = p ? tex(`\\displaystyle ${f(lo)}<\\sqrt{${b.n}}<${f(lo + st * 10)}`, 1) : tex(`\\displaystyle \\sqrt{${b.n}}`, 1);
+        el.querySelector('.num').innerHTML = Array.from({ length: top }, (_, i) => f(lo + i * st)).map(x => `<button class="opt" data-x="${x}">${tex(`${x}`)}<small>${tex(`${x}^2=${f(x * x)}`)}</small></button>`).join(''); };
+      el.querySelector('.num').onclick = e => { const o = e.target.closest('.opt'); if (!o) return; const x = +o.dataset.x, st = 10 ** -p; if (x * x < b.n && (x + st) ** 2 > b.n) { lo = x; m.innerHTML = say('ok', `$${f(x * x)}<${b.n}<${f(f(x + st) ** 2)}$이므로 $${x}<\\sqrt{${b.n}}<${f(x + st)}$이에요.`.replace(/\$이에요/, '$ 사이에 있어요')); if (++p === b.p) { el.querySelector('.pair').remove(); end(); } else draw(); } else { o.classList.add('no'); m.innerHTML = say('no', x * x > b.n ? `제곱하면 $${b.n}$보다 커요. 더 작은 수를 골라요.` : `다음 칸의 수도 제곱하면 아직 $${b.n}$보다 작아요. 더 큰 수를 골라요.`); } fit(el); }; draw();
+    },
+    /* 직각삼각형의 빗변을 수직선으로 돌려 내리기. o: 중심, w: 가로, u: 세로, d: 방향 */
+    arc(el, b, end) {
+      const r = Math.hypot(b.w, b.u), X = x => 160 + (x - b.mid) * 40, y0 = 108, d = b.d || 1, ang = Math.atan2(b.u, b.w); let on = 0; const x0 = X(b.o);
+      el.innerHTML = `${md(b.h)}<div class="pair lab"><svg viewBox="0 0 320 140" role="img" aria-label="수직선 위에 그린 직각삼각형">${Array.from({ length: 9 }, (_, i) => b.mid - 4 + i).map(n => `<path d="M${X(n)} 8V${y0}" stroke="var(--line)"/>${n > b.mid - 4 && n < b.mid + 4 ? `<text x="${X(n)}" y="128">${n < 0 ? '−' + -n : n}</text>` : ''}`).join('')}${[1, 2].map(k => `<path d="M0 ${y0 - 40 * k}H320" stroke="var(--line)"/>`).join('')}<path d="M0 ${y0}H320" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M${x0} ${y0}h${40 * b.w * d}v${-40 * b.u}z" fill="var(--b-bg)" stroke="var(--b)" stroke-width="1.5"/><path class="arcp" d="M${x0 + 40 * b.w * d} ${y0 - 40 * b.u}A${40 * r} ${40 * r} 0 0 ${d > 0 ? 1 : 0} ${x0 + 40 * r * d} ${y0}" fill="none" stroke="var(--a)" stroke-width="2" stroke-dasharray="5 4"/><path class="hyp" d="M0 0H${40 * r}" stroke="var(--a)" stroke-width="3.5"/><circle class="pt" cx="${x0 + 40 * r * d}" cy="${y0}" r="6" fill="var(--a)"/></svg><button class="btn soft">빗변을 수직선으로 내리기</button></div><div aria-live="polite"></div>`;
+      const h = el.querySelector('.hyp'), bt = el.querySelector('.btn'), draw = () => { h.style.transform = `translate(${x0}px,${y0}px) scaleX(${d}) rotate(${on ? 0 : -ang}rad)`; el.querySelector('.arcp').style.opacity = el.querySelector('.pt').style.opacity = on; }; draw();
+      bt.onclick = () => { on = 1; draw(); bt.remove(); el.lastChild.innerHTML = say('ok', b.end); fit(el); end(); };
+    },
+    /* 제곱근표 읽기 */
+    table(el, b, end) {
+      el.innerHTML = `${md(b.h)}<table class="rt"><tr><th>수</th>${b.cols.map(c => `<th>${c}</th>`).join('')}</tr>${b.rows.map(r => `<tr><th>${r.toFixed(1)}</th>${b.cols.map(c => { const n = +(r + c / 100).toFixed(2); return `<td><button data-n="${n}">${Math.sqrt(n).toFixed(3)}</button></td>`; }).join('')}</tr>`).join('')}</table><div aria-live="polite"></div>`;
+      el.querySelector('table').onclick = e => { const o = e.target.closest('button'); if (!o) return; const n = +o.dataset.n; if (n === b.n) { o.classList.add('ok'); el.lastChild.innerHTML = say('ok', `맞아요. $\\sqrt{${b.n.toFixed(2)}}$의 값은 $${Math.sqrt(n).toFixed(3)}$이에요.`.replace(/([2459])\$이에요/, '$1$예요')); end(); } else { o.classList.add('no'); el.lastChild.innerHTML = say('no', `그 칸은 $\\sqrt{${n.toFixed(2)}}$의 값이에요.`); } };
+    },
     steps(el, b, end, all) {
       let n = 0; el.innerHTML = `<div class="pair"><h3>${md(b.d)}</h3>${tex('\\displaystyle ' + b.x, 1)}<ol class="sol"></ol><button class="btn soft">다음 줄 보기</button>${backBtn(b.back)}</div>`;
       const ol = el.querySelector('ol'), bt = el.querySelector('.btn');
@@ -117,7 +143,7 @@ const App = (() => {
         el.querySelector('.cnt').innerHTML = `<b>${['실수인 해가 없어요', '해가 1개예요(중근)', '해가 2개예요'][n]}</b> <span class="muted">${seen.size < 3 ? `세 경우 가운데 ${seen.size}가지를 봤어요` : '세 경우를 모두 봤어요'}</span>`; fit(el); if (seen.size === 3) end(); }; r.oninput = draw; draw();
     }
   };
-  const solLine = l => `<li><p>${md(l.d)}</p>${tex('\\displaystyle ' + l.x, 1)}</li>`;
+  const solLine = l => `<li><p>${md(l.d)}</p>${l.x ? tex('\\displaystyle ' + l.x, 1) : ''}</li>`;
 
   /* ---------- 풀이장 ---------- */
   const wide = matchMedia('(min-width:840px) and (orientation:landscape)');
@@ -128,6 +154,10 @@ const App = (() => {
 
   /* ---------- 화면 ---------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /* 지금 보는 단원. 배우기, 문제, 공식 화면이 함께 쓴다 */
+  const cur = () => units.find(u => u.id === store.unit) || units.find(u => Object.keys(store.done).concat(Object.keys(store.at)).some(k => k.startsWith(u.id + '/'))) || units[0];
+  const unitBar = () => units.length < 2 ? '' : `<div class="seg units" role="group" aria-label="단원">${units.map(u => `<button data-unit="${u.id}" aria-pressed="${u === cur()}">${u.tab || u.title}</button>`).join('')}</div>`;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-unit]'); if (!b) return; store.unit = b.dataset.unit; save(); route(); });
   const key = (u, l) => u.id + '/' + l.id;
   function updBox() {
     return update ? `<section class="upd"><h2>새 버전 ${esc(update.versionName)}</h2><ul>${(update.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul><button class="btn" id="upd">지금 업데이트</button><p class="muted" id="updmsg" aria-live="polite">${updMsg}</p></section>` : '';
@@ -135,14 +165,14 @@ const App = (() => {
   const fig = '<svg class="fig" viewBox="0 0 120 120" aria-hidden="true"><rect width="80" height="80" rx="5" fill="#86b4ff"/><rect x="86" width="34" height="80" rx="5" fill="#ffa264"/><rect y="86" width="80" height="34" rx="5" fill="#ffa264"/><rect x="86" y="86" width="34" height="34" rx="5" fill="#ffd95a"/></svg>';
   function home() {
     const jump = N && store.ver && store.ver !== N.versionCode(); if (N) { store.ver = N.versionCode(); save(); }
-    view.innerHTML = `<div class="top"><b class="grow">수학 길라잡이</b><button class="link" id="set">설정</button></div>${updBox()}${jump ? `<p class="say ok">새 버전 ${esc(N.versionName())}으로 바뀌었어요.</p>` : ''}` + units.map(u => {
+    view.innerHTML = `<div class="top"><b class="grow">수학 길라잡이</b><button class="link" id="set">설정</button></div>${updBox()}${jump ? `<p class="say ok">새 버전 ${esc(N.versionName())}으로 바뀌었어요.</p>` : ''}${unitBar()}` + [cur()].map(u => {
       const next = u.lessons.find(l => !store.done[key(u, l)]), n = u.lessons.filter(l => store.done[key(u, l)]).length, chs = [...new Set(u.lessons.map(l => l.ch))]; let i = 0;
-      return `<section><div class="hero"><div>${md('$$ax^2+bx+c=0$$')}<h1>${u.title}</h1><p>${u.goal}</p></div>${fig}<div class="cta">
+      return `<section><div class="hero"><div>${md('$$' + u.hero + '$$')}<h1>${u.title}</h1><p>${u.goal}</p></div>${fig}<div class="cta">
       ${next ? `<a class="btn" href="#/lesson/${key(u, next)}">${n || store.at[key(u, next)] ? '이어서: ' + next.title : '처음부터 시작하기'}</a>` : `<a class="btn" href="#/make">문제 풀러 가기</a>`}<a class="btn line" href="#/check/${u.id}">${n ? '다시 진단하기' : '어디부터 할지 찾아보기'}</a></div></div>
       <p class="muted prog">${u.lessons.length}개 가운데 ${n}개를 봤어요</p>
       <div class="chs">${chs.map(c => `<section><h2>${c}</h2><ol class="path">${u.lessons.filter(l => l.ch === c).map(l => { i++; const d = store.done[key(u, l)];
         return `<li><a class="${d ? 'done' : l === next ? 'now' : ''}" href="#/lesson/${key(u, l)}"><span class="num">${d ? '✓' : i}</span><span><b>${l.title}</b><small>${l.blurb}</small></span></a></li>`; }).join('')}</ol></section>`).join('')}</div></section>`; }).join('') +
-      '<p class="note">다른 단원은 업데이트로 하나씩 추가돼요.</p>';
+      '<p class="note">새 단원은 업데이트로 추가돼요.</p>';
     $('#set').onclick = settings; const b = $('#upd'); if (b) b.onclick = () => { $('#updmsg').textContent = '받는 중이에요.'; N.install(update.apk, update.sha256); };
   }
   /* 진단: 몇 문제로 시작할 곳을 찾는다 */
@@ -168,6 +198,7 @@ const App = (() => {
   const size = () => document.documentElement.style.setProperty('--fs', store.fs + 'px');
 
   function lesson(u, l) {
+    store.unit = u.id; save();
     const k = key(u, l), total = l.blocks.length; let at = Math.min(store.at[k] || 0, total - 1);
     view.innerHTML = `<div class="top"><a class="link" href="#/">목록</a><div class="grow bar" role="progressbar" aria-label="진행"><i></i></div>${padBtn}</div><h1>${l.title}</h1><div id="flow"></div>`;
     const flow = $('#flow'); padFor(k);
@@ -197,17 +228,17 @@ const App = (() => {
   const LV = ['쉬움', '보통', '도전'];
   function practiceList() {
     const st = store.set, left = st && st.items.some(x => !x.st);
-    view.innerHTML = `<div class="top"><b>문제</b></div><h1>문제는 얼마든지 새로 만들 수 있어요</h1>
+    view.innerHTML = `<div class="top"><b>문제</b></div>${unitBar()}<h1>문제는 얼마든지 새로 만들 수 있어요</h1>
       <div class="acts"><a class="btn" href="#/make">새 문제 만들기</a>${left ? `<a class="btn soft" href="#/set">풀던 문제 이어서 풀기 (${st.items.filter(x => x.st).length}/${st.items.length})</a>` : ''}${store.wrong.length ? `<a class="btn soft" href="#/again">다시 풀 문제 ${store.wrong.length}개</a>` : ''}</div>
-      <h2 class="gap">한 단계씩 도움받으며 풀기</h2><p class="muted">단계마다 고르고, 막히면 힌트를 봐요.</p>` + units.map(u =>
+      <h2 class="gap">한 단계씩 도움받으며 풀기</h2><p class="muted">단계마다 고르고, 막히면 힌트를 봐요.</p>` + [cur()].map(u =>
       `<ol class="path">${Object.entries(u.practice).map(([id, p], i) => `<li><a href="#/practice/${u.id}/${id}"><span class="num">${i + 1}</span><span><b>${p.title}</b><small>${u.title}</small></span></a></li>`).join('')}</ol>`).join('');
   }
   const seed = () => Math.floor(Math.random() * 2 ** 31);
   const weak = t => { const h = store.stat[t] || []; return h.length > 2 && h.filter(x => x === 'o').length / h.length < .5; };
   function newSet(u, types, l, n) { const order = []; while (order.length < n) order.push(...shuffle(types)); store.set = { u: u.id, i: 0, items: order.slice(0, n).map(t => ({ t, l, s: seed() })) }; save(); if (location.hash === '#/set') route(); else location.hash = '#/set'; }
   function maker() {
-    const u = units[0], o = Object.assign({ t: [], l: 1, n: 5 }, store.mk); o.t = o.t.filter(t => u.types[t]); const chs = [...new Set(Object.values(u.types).map(t => t.ch))];
-    view.innerHTML = `<div class="top"><a class="link" href="#/practice">목록</a></div><h1>문제 만들기</h1>
+    const u = cur(), o = Object.assign({ t: [], l: 1, n: 5 }, store.mk); o.t = o.t.filter(t => u.types[t]); const chs = [...new Set(Object.values(u.types).map(t => t.ch))];
+    view.innerHTML = `<div class="top"><a class="link" href="#/practice">목록</a></div>${unitBar()}<h1>문제 만들기</h1>
       <h2 class="gap">난이도</h2><div class="seg" id="lv">${LV.map((t, i) => `<button data-v="${i + 1}">${t}</button>`).join('')}</div><h2>문제 수</h2><div class="seg" id="cn">${[5, 10, 20].map(v => `<button data-v="${v}">${v}개</button>`).join('')}</div>
       <h2>유형</h2><p class="muted">고르지 않으면 골고루 나와요.</p>${chs.map(c => `<h3 class="ch">${c}</h3><div class="chips">${Object.entries(u.types).filter(([, t]) => t.ch === c).map(([k, t]) => `<button data-t="${k}">${t.name}${weak(k) ? ' <small>자주 틀려요</small>' : ''}</button>`).join('')}</div>`).join('')}`;
     const draw = () => { view.querySelectorAll('#lv button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === o.l)); view.querySelectorAll('#cn button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === o.n)); view.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', o.t.includes(b.dataset.t))); $('#go').textContent = `${o.t.length ? `${o.t.length}가지 유형에서` : '골고루'} ${o.n}문제 만들기`; };
@@ -221,8 +252,12 @@ const App = (() => {
   const same = (a, b) => a.length === b.length && a.every(x => b.some(y => near(x, y))) && b.every(x => a.some(y => near(x, y)));
   const frac = t => { const m = /^(-?\d+)(?:\/(\d+))?$/.exec(t || ''); return m && m[2] !== '0' && !/^0\d/.test(m[2] || '') ? [+m[1], +(m[2] || 1)] : null; };
   function roots(a) { if (a.k !== 'rad') return a.v.map(App.math.qv); return [1, -1].map(s => (a.p + s * a.q * Math.sqrt(a.r)) / a.s); }
+  const slots = f => f.flatMap(x => typeof x === 'string' ? [] : x.over ? [...slots(x.over), ...slots(x.under)] : [x]); // 답 틀에서 빈칸만 모으기
   function judge(p, inp) {
     const M = App.math, A = p.ans;
+    if (A.k === 'pick') return +inp.v[0] === A.v ? { ok: 1 } : { m: p.miss || '' };
+    if (A.k === 'cells') { const cs = slots(A.f), t = inp.v.map((x, i) => x === '' && cs[i].d ? cs[i].d : x), f = t.map(frac); if (f.some((x, i) => !x || (x[1] > 1 && !cs[i].fr))) return { bad: `빈칸을 모두 채워 주세요.${cs.some(c => c.fr) ? ' 분수는 3/2처럼 써요.' : ''}` };
+      const o = p.check(f.map(([n, d]) => n / d)); return o === true ? { ok: 1 } : o && typeof o === 'object' ? o : { m: '' }; }
     if (A.k === 'count') return +inp.v[0] === A.v ? { ok: 1 } : { m: '근호 안 $b^2-4ac$의 부호를 다시 확인해 보세요.' };
     let xs, simp = '';
     if (inp.k === 'rad') {
@@ -239,22 +274,24 @@ const App = (() => {
     return { m: '' };
   }
   function answerBox(el, p, submit) {
-    const A = p.ans, C = tex; if (A.k === 'count') { let v = ''; el.innerHTML = `<div class="seg big">${['없어요', '1개', '2개'].map((t, i) => `<button data-v="${i}">${t}</button>`).join('')}</div>`; el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; v = b.dataset.v; el.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; return { get: () => v === '' ? null : { k: 'count', v: [v] } }; }
-    let k = A.k === 'num' ? 'num' : 'two', cur = 0; const n = { num: 1, two: 2, one: 1, rad: 4 }, v = { num: [''], two: ['', ''], one: [''], rad: ['', '', '', ''] };
-    const show = t => { const f = /^(-?)(\d+)\/(\d+)$/.exec(t); return t ? C(f ? `${f[1]}\\frac{${f[2]}}{${f[3]}}` : t.replace('/', '\\,/\\,')) : ''; };
-    const box = (i, l, ph = '') => `<button class="cell${i === cur ? ' on' : ''}" data-c="${i}" aria-label="${l}">${show(v[k][i]) || `<span>${ph}</span>`}</button>`;
+    const A = p.ans, C = tex; if (A.k === 'count' || A.k === 'pick') { let v = ''; el.innerHTML = `<div class="${A.k === 'pick' ? 'opts' : 'seg big'}">${(A.o || ['없어요', '1개', '2개']).map((t, i) => `<button${A.k === 'pick' ? ' class="opt"' : ''} data-v="${i}">${md(t)}</button>`).join('')}</div>`; el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; v = b.dataset.v; el.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; return { get: () => v === '' ? null : { k: A.k, v: [v] } }; }
+    const cs = A.k === 'cells' ? slots(A.f) : null;
+    let k = cs ? 'cells' : A.k === 'num' ? 'num' : 'two', cur = 0; const n = { num: 1, two: 2, one: 1, rad: 4, cells: cs && cs.length }, v = { cells: cs && cs.map(() => ''), num: [''], two: ['', ''], one: [''], rad: ['', '', '', ''] };
+    const show = t => { const f = /^([-+]?)(\d+)\/(\d+)$/.exec(t); return t ? C(f ? `${f[1]}\\frac{${f[2]}}{${f[3]}}` : t.replace('/', '\\,/\\,')) : ''; };
+    const box = (i, l, ph = '') => `<button class="cell${i === cur ? ' on' : ''}" data-c="${i}" aria-label="${l}">${show(cs && cs[i].s && /^\d/.test(v[k][i]) ? '+' + v[k][i] : v[k][i]) || `<span>${ph}</span>`}</button>`;
+    let at = 0; const lay = f => f.map(x => typeof x === 'string' ? C(x) : x.over ? `<span class="fr"><span>${lay(x.over)}</span><span>${lay(x.under)}</span></span>` : box(at, `${at + 1}번째 칸`, (at++, x.s ? '±' : x.d || ''))).join('');
     function draw() {
-      el.innerHTML = `${k === 'num' ? '' : `<div class="seg" role="group" aria-label="해의 모양">${[['two', '해 2개'], ['one', '중근'], ['rad', '±√ 꼴']].map(([x, t]) => `<button data-k="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div>`}
-        <div class="ans">${k === 'num' ? `${A.label ? C(A.label) : ''}${box(0, '답')}${A.unit ? `<b>${A.unit}</b>` : ''}` : k === 'one' ? C('x=') + box(0, '중근') : k === 'two' ? `${C('x=')}${box(0, '한 해')}<b>또는</b>${C('x=')}${box(1, '다른 해')}` : `${C('x=')}<span class="fr"><span>${box(0, '앞의 수', '0')}${C('\\pm')}${box(1, '근호 앞의 수', '1')}${C('\\surd')}${box(2, '근호 안의 수')}</span><span>${box(3, '분모', '1')}</span></span>`}</div>
-        <div class="keys">${['1', '2', '3', '4', '5', '−', '⌫', '6', '7', '8', '9', '0', '/', '다음칸'].map(t => `<button data-n="${t}"${t === '⌫' ? ' aria-label="지우기"' : ''}>${t === '다음칸' ? '다음' : t}</button>`).join('')}</div>`;
+      at = 0; el.innerHTML = `${k === 'num' || cs ? '' : `<div class="seg" role="group" aria-label="해의 모양">${[['two', '해 2개'], ['one', '중근'], ['rad', '±√ 꼴']].map(([x, t]) => `<button data-k="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div>`}
+        <div class="ans${cs ? ' tight' : ''}">${cs ? lay(A.f) : k === 'num' ? `${A.label ? C(A.label) : ''}${box(0, '답')}${A.unit ? `<b>${A.unit}</b>` : ''}` : k === 'one' ? C('x=') + box(0, '중근') : k === 'two' ? `${C('x=')}${box(0, '한 해')}<b>또는</b>${C('x=')}${box(1, '다른 해')}` : `${C('x=')}<span class="fr"><span>${box(0, '앞의 수', '0')}${C('\\pm')}${box(1, '근호 앞의 수', '1')}${C('\\surd')}${box(2, '근호 안의 수')}</span><span>${box(3, '분모', '1')}</span></span>`}</div>
+        ${cs && cs.some(c => c.s) ? '<p class="muted hintline">±가 적힌 칸에는 부호까지 써요. 양수를 쓰면 +가 저절로 붙어요.</p>' : ''}<div class="keys">${['1', '2', '3', '4', '5', '−', '⌫', '6', '7', '8', '9', '0', '/', '다음칸'].map(t => `<button data-n="${t}"${t === '⌫' ? ' aria-label="지우기"' : ''}>${t === '다음칸' ? '다음' : t}</button>`).join('')}</div>`;
     }
-    const press = t => { let x = v[k][cur]; if (t === '⌫') x = x.slice(0, -1); else if (t === '다음칸') { cur = (cur + 1) % n[k]; draw(); return; } else if (t === '−') x = x.startsWith('-') ? x.slice(1) : '-' + x; else if (t === '/') { if (k !== 'rad' && /\d$/.test(x) && !x.includes('/')) x += '/'; } else if (x.replace(/\D/g, '').length < 6) x += t; v[k][cur] = x; draw(); };
+    const press = t => { let x = v[k][cur]; if (t === '⌫') x = x.slice(0, -1); else if (t === '다음칸') { cur = (cur + 1) % n[k]; draw(); return; } else if (t === '−') x = x.startsWith('-') ? x.slice(1) : '-' + x; else if (t === '/') { if (k !== 'rad' && (!cs || cs[cur].fr) && /\d$/.test(x) && !x.includes('/')) x += '/'; } else if (x.replace(/\D/g, '').length < 6) x += t; v[k][cur] = x; draw(); };
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.k) { k = d.k; cur = 0; draw(); } else if (d.c) { cur = +d.c; draw(); } else if (d.n) press(d.n); };
     App.key = e => { if (!el.isConnected || !shade.hidden) return; const t = /^\d$/.test(e.key) ? e.key : { '-': '−', '/': '/', Backspace: '⌫', Tab: '다음칸' }[e.key]; if (t) { e.preventDefault(); press(t); } else if (e.key === 'Enter' && !e.target.closest('#dock,.cell,.keys')) submit(); };
     draw(); return { get: () => ({ k, v: v[k] }) };
   }
   const probHtml = p => `${p.q ? `<p class="${p.tex ? '' : 'long'}">${md(p.q)}</p>` : ''}${p.tex ? tex('\\displaystyle ' + p.tex, 1) : ''}`;
-  const ansTex = p => p.ans.k === 'count' ? `\\text{${['실수인 해가 없어요', '1개(중근)', '2개'][p.ans.v]}}` : p.ans.k === 'num' ? `${p.ans.label || ''}${App.math.qt(p.ans.v[0])}${p.ans.unit ? `\\text{ ${p.ans.unit}}` : ''}` : App.math.at(p.ans);
+  const ansTex = p => p.ans.k === 'cells' ? p.ans.tex : p.ans.k === 'count' ? `\\text{${['실수인 해가 없어요', '1개(중근)', '2개'][p.ans.v]}}` : p.ans.k === 'num' ? `${p.ans.label || ''}${App.math.qt(p.ans.v[0])}${p.ans.unit ? `\\text{ ${p.ans.unit}}` : ''}` : App.math.at(p.ans);
 
   /* 문제 하나를 풀고 채점한다. nav: 끝난 뒤 아래에 놓을 단추들 */
   function solve(u, it, title, backTo, nav) {
@@ -265,7 +302,7 @@ const App = (() => {
     const note = st => { it.st = st; const h = store.stat[it.t] = (store.stat[it.t] || []).concat(st).slice(-6); if (st !== 'o' && !store.wrong.some(w => w.s === it.s && w.t === it.t)) { store.wrong.unshift({ u: u.id, t: it.t, l: it.l, s: it.s }); store.wrong.length = Math.min(store.wrong.length, 60); } if (st === 'o' && it.again) store.wrong = store.wrong.filter(w => !(w.s === it.s && w.t === it.t)); save(); };
     function finish(st, m) {
       over = true; note(st); $('#ans').remove(); hs.innerHTML = '';
-      fb.innerHTML = `${st === 'x' ? '' : say('ok', m || (st === 'o' ? '맞았어요!' : '맞았어요. 고쳐서 맞힌 게 더 오래 남아요.'))}<div class="pair gap"><h3>답</h3>${tex('\\displaystyle ' + ansTex(p), 1)}</div><h2 class="gap">풀이</h2><ol class="sol">${p.sol.map(solLine).join('')}</ol><a class="link" href="#/lesson/${u.id}/${T.lesson}">이 내용 다시 배우기</a>`;
+      fb.innerHTML = `${st === 'x' ? '' : say('ok', m || (st === 'o' ? '맞았어요!' : '맞았어요. 고쳐서 맞힌 게 더 오래 남아요.'))}<div class="pair gap"><h3>답</h3>${p.ans.k === 'pick' ? `<p>${md(p.ans.o[p.ans.v])}</p>` : tex('\\displaystyle ' + ansTex(p), 1)}</div><h2 class="gap">풀이</h2><ol class="sol">${p.sol.map(solLine).join('')}</ol><a class="link" href="#/lesson/${u.id}/${T.lesson}">이 내용 다시 배우기</a>`;
       dock.innerHTML = `<div>${nav.map((b, i) => `<button class="btn${i === nav.length - 1 ? '' : ' soft'}" data-i="${i}">${b[0]}</button>`).join('')}</div>`; dock.onclick = e => { const b = e.target.closest('[data-i]'); if (b) nav[b.dataset.i][1](); }; fit(view); fb.scrollIntoView({ block: 'start' });
     }
     function grade() {
@@ -285,7 +322,7 @@ const App = (() => {
   function result(u, st) {
     const c = k => st.items.filter(x => x.st === k).length, bad = st.items.filter(x => x.st !== 'o'), ts = [...new Set(bad.map(x => x.t))]; document.body.classList.remove('padon'); padShow(false);
     view.innerHTML = `<div class="top"><a class="link" href="#/practice">목록</a></div><h1>${st.items.length}문제를 다 풀었어요</h1><ul class="tally"><li><b>${c('o')}</b>혼자 힘으로</li><li><b>${c('h')}</b>고치거나 힌트로</li><li><b>${c('x')}</b>풀이를 봤어요</li></ul>${ts.length ? `<h2 class="gap">한 번 더 보면 좋은 곳</h2><ol class="path">${ts.map(t => `<li><a href="#/lesson/${u.id}/${u.types[t].lesson}"><span><b>${u.lessons.find(l => l.id === u.types[t].lesson).title}</b><small>${u.types[t].name}</small></span></a></li>`).join('')}</ol>` : '<p>모두 혼자 힘으로 풀었어요. 난이도를 올려 볼까요?</p>'}`;
-    dock.innerHTML = `<div>${ts.length ? '<button class="btn soft" id="re">이 유형만 더</button>' : ''}<button class="btn" id="go">새 문제 만들기</button></div>`; dock.onclick = null; $('#go').onclick = () => location.hash = '#/make'; if (ts.length) $('#re').onclick = () => newSet(u, ts, st.items[0].l, 5);
+    dock.innerHTML = `<div>${ts.length ? '<button class="btn soft" id="re">이 유형만 더</button>' : ''}<button class="btn" id="go">새 문제 만들기</button></div>`; dock.onclick = null; $('#go').onclick = () => { store.unit = u.id; save(); location.hash = '#/make'; }; if (ts.length) $('#re').onclick = () => newSet(u, ts, st.items[0].l, 5);
   }
   function again() {
     const w = store.wrong.find(x => units.some(u => u.id === x.u && u.types[x.t])); if (!w) { view.innerHTML = '<div class="top"><a class="link" href="#/practice">목록</a></div><h1>다시 풀 문제가 없어요</h1><p class="muted">틀리거나 도움받은 문제가 여기에 모여요. 혼자 힘으로 맞히면 사라져요.</p>'; return; }
@@ -312,7 +349,7 @@ const App = (() => {
     stage(); fit(view);
   }
   function formulas() {
-    view.innerHTML = `<div class="top"><b>공식</b></div><h1>공식 모음</h1><p class="muted">기억이 안 나면 만드는 과정을 다시 보세요.</p>` + units.map(u => u.formulas.map(f =>
+    view.innerHTML = `<div class="top"><b>공식</b></div>${unitBar()}<h1>공식 모음</h1><p class="muted">기억이 안 나면 만드는 과정을 다시 보세요.</p>` + [cur()].map(u => u.formulas.map(f =>
       `<section class="fcard"><h2>${f.name}</h2>${tex('\\displaystyle ' + f.tex, 1)}${f.note ? `<p class="muted">${f.note}</p>` : ''}<a class="link" href="#/lesson/${u.id}/${f.lesson}">어떻게 나왔는지 보기</a></section>`).join('')).join('');
   }
   function route() {
@@ -328,7 +365,7 @@ const App = (() => {
   addEventListener('hashchange', route); addEventListener('resize', () => fit(document.body));
 
   return {
-    tools: { rnd, pick, shuffle, sgn, poly, choices, josa }, make, judge, tex, md, units, strict: false,
+    tools: { rnd, pick, shuffle, sgn, poly, choices, josa, slots }, make, judge, tex, md, units, strict: false,
     basics: o => Object.assign(basics, o), hasBasic: k => !!basics[k], unit(u) { const o = units.find(x => x.id === u.id); if (o) Object.assign(o, u); else units.push(u); },
     start() { size(); route(); if (document.fonts) document.fonts.addEventListener('loadingdone', () => fit(document.body)); if (N) { N.auto(!!store.auto); N.check(false); } },
     // 안드로이드에서 부르는 함수들

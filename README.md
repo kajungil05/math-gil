@@ -9,8 +9,8 @@
 
 ## 구성
 
-- `app/www/units/quadratic-lessons.js`: 수업 17개와 진단 질문
-- `app/www/units/quadratic-gen.js`: 문제 생성기. 유형 17가지마다 문제, 답, 힌트, 단계별 풀이를 만듭니다.
+- `app/www/units/quadratic-lessons.js`: 수업 20개와 진단 질문
+- `app/www/units/quadratic-gen.js`: 문제 생성기. 유형 20가지마다 문제, 답, 힌트, 단계별 풀이를 만듭니다.
 - `app/www/units/quadratic.js`: 단원 이름, 공식 모음, 한 단계씩 고르는 연습
 - `app/www/units/basics.js`: 막혔을 때 여는 이전 학년 복습
 - `app/www/pad.js`: S펜 풀이장
