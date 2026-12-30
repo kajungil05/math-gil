@@ -1,12 +1,12 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
+  "versionCode": 4,
+  "versionName": "1.3.0",
   "notes": [
-    "이차방정식 단원을 교과서 순서와 용어에 맞춰 다듬기",
-    "수업 3개 추가: x의 항이 없을 때, 한 근을 알려 줄 때, 상자 만들기",
-    "문제 유형 17가지에서 20가지로"
+    "새 단원: 제곱근과 실수 (수업 17개, 문제 유형 20가지)",
+    "새 단원: 다항식의 곱셈과 인수분해 (수업 15개, 문제 유형 18가지)",
+    "첫 화면 위에서 단원 고르기"
   ],
-  "apk": "https://raw.githubusercontent.com/kajungil05/math-gil/main/download/math-gil-1.2.0.apk",
-  "size": 854588,
-  "sha256": "a44e80052c430a6154ceefdf747a758edf4e7e07499673a13f083ce0e464ac7d"
+  "apk": "https://raw.githubusercontent.com/kajungil05/math-gil/main/download/math-gil-1.3.0.apk",
+  "size": 895905,
+  "sha256": "8bdb2f7a3627fa0277988cc5894ea435b43dae3eb596ec8ed1760c409ae186f1"
 }

@@ -89,7 +89,7 @@ const App = (() => {
       let lo = 0, p = 0; el.innerHTML = `${md(b.h)}<div class="pair lab"><div class="v"></div><div class="opts num"></div></div><div aria-live="polite"></div>`; const f = x => +x.toFixed(6), m = el.lastChild;
       const draw = () => { const st = 10 ** -p, top = p ? 10 : 4; el.querySelector('.v').innerHTML = p ? tex(`\\displaystyle ${f(lo)}<\\sqrt{${b.n}}<${f(lo + st * 10)}`, 1) : tex(`\\displaystyle \\sqrt{${b.n}}`, 1);
         el.querySelector('.num').innerHTML = Array.from({ length: top }, (_, i) => f(lo + i * st)).map(x => `<button class="opt" data-x="${x}">${tex(`${x}`)}<small>${tex(`${x}^2=${f(x * x)}`)}</small></button>`).join(''); };
-      el.querySelector('.num').onclick = e => { const o = e.target.closest('.opt'); if (!o) return; const x = +o.dataset.x, st = 10 ** -p; if (x * x < b.n && (x + st) ** 2 > b.n) { lo = x; m.innerHTML = say('ok', `$${f(x * x)}<${b.n}<${f(f(x + st) ** 2)}$이므로 $${x}<\\sqrt{${b.n}}<${f(x + st)}$이에요.`.replace(/\$이에요/, '$ 사이에 있어요')); if (++p === b.p) { el.querySelector('.pair').remove(); end(); } else draw(); } else { o.classList.add('no'); m.innerHTML = say('no', x * x > b.n ? `제곱하면 $${b.n}$보다 커요. 더 작은 수를 골라요.` : `다음 칸의 수도 제곱하면 아직 $${b.n}$보다 작아요. 더 큰 수를 골라요.`); } fit(el); }; draw();
+      el.querySelector('.num').onclick = e => { const o = e.target.closest('.opt'); if (!o) return; const x = +o.dataset.x, st = 10 ** -p; if (x * x < b.n && (x + st) ** 2 > b.n) { lo = x; m.innerHTML = say('ok', `$${f(x * x)}<${b.n}<${f(f(x + st) ** 2)}$이므로 $${x}<\\sqrt{${b.n}}<${f(x + st)}$이에요.`.replace(/\$이에요/, '$임을 알 수 있어요')); if (++p === b.p) { el.querySelector('.pair').remove(); end(); } else draw(); } else { o.classList.add('no'); m.innerHTML = say('no', x * x > b.n ? `제곱하면 $${b.n}$보다 커요. 더 작은 수를 골라요.` : `다음 칸의 수도 제곱하면 아직 $${b.n}$보다 작아요. 더 큰 수를 골라요.`); } fit(el); }; draw();
     },
     /* 직각삼각형의 빗변을 수직선으로 돌려 내리기. o: 중심, w: 가로, u: 세로, d: 방향 */
     arc(el, b, end) {
@@ -167,7 +167,7 @@ const App = (() => {
     const jump = N && store.ver && store.ver !== N.versionCode(); if (N) { store.ver = N.versionCode(); save(); }
     view.innerHTML = `<div class="top"><b class="grow">수학 길라잡이</b><button class="link" id="set">설정</button></div>${updBox()}${jump ? `<p class="say ok">새 버전 ${esc(N.versionName())}으로 바뀌었어요.</p>` : ''}${unitBar()}` + [cur()].map(u => {
       const next = u.lessons.find(l => !store.done[key(u, l)]), n = u.lessons.filter(l => store.done[key(u, l)]).length, chs = [...new Set(u.lessons.map(l => l.ch))]; let i = 0;
-      return `<section><div class="hero"><div>${md('$$' + u.hero + '$$')}<h1>${u.title}</h1><p>${u.goal}</p></div>${fig}<div class="cta">
+      return `<section><div class="hero">${md('$$' + u.hero + '$$')}<div><h1>${u.title}</h1><p>${u.goal}</p></div>${fig}<div class="cta">
       ${next ? `<a class="btn" href="#/lesson/${key(u, next)}">${n || store.at[key(u, next)] ? '이어서: ' + next.title : '처음부터 시작하기'}</a>` : `<a class="btn" href="#/make">문제 풀러 가기</a>`}<a class="btn line" href="#/check/${u.id}">${n ? '다시 진단하기' : '어디부터 할지 찾아보기'}</a></div></div>
       <p class="muted prog">${u.lessons.length}개 가운데 ${n}개를 봤어요</p>
       <div class="chs">${chs.map(c => `<section><h2>${c}</h2><ol class="path">${u.lessons.filter(l => l.ch === c).map(l => { i++; const d = store.done[key(u, l)];
